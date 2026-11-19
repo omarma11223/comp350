@@ -15,7 +15,7 @@ main()
     char buffer[13312];
     int sectorsRead;
     makeInterrupt21();
-     interrupt(0x21,4,"shell",0,0);
+     interrupt(0x21,5,0,0,0);
     while(1){}
 }
 
@@ -94,6 +94,8 @@ for (i = 0; i < sectors *512 ;i++){
      }
     launchProgram(0x2000);
 }
+
+
 void readFile(char* filename, char* buff, int* secsread)
 {
 int i = 0;
@@ -107,7 +109,6 @@ int offset = 0;
 int found = 0;
 *secsread = 0;
 readsector(dir,2);
-printString("readfile reached");
 while(filename[i] != '\0'){
     buff[i] = filename[i];
     i++;
@@ -160,6 +161,57 @@ void terminateProgram(){
 
 
 
+void writesector(char* array, int sector){
+    int ah=3;
+    int al=1;
+    int bx = array;
+    int ch =0;
+    int cl = sector + 1;
+    int dh =0;
+    int dl = 0x80;
+    int ax =ah*256+al;
+    int cx =ch*256+cl;
+    int dx =dh*256+dl;
+
+    interrupt(0x13,ax , bx, cx , dx);
+
+}
+
+void printdir(char* array){
+char directory[512];
+int section = 0;
+int i = 0;
+int j = 0;
+int counter = 0;
+readsector(directory, 2);
+    for(section = 0; section <16 ; section++){
+           if(directory[section*32+0] == '\0'){
+                continue;
+            }
+        for(i = 0;  i < 6 ; i++){
+            if(directory[section*32+i] != '\0'){
+            printchar(directory[section*32+i]);
+            }else{
+                break;
+            }
+        }
+            printString("\r\n");
+        for(j = 6; j < 31 ; j++){
+            if(directory[section*32+j] != '\0'){
+                counter = counter +1;
+               printchar(directory[section*32+j]);
+            }else{
+                   break;
+            }
+        }
+            printString(" This file takes ");
+            printchar(counter + '0');
+            printString("sectors of space"):
+            printString("\r\n");
+     }
+}
+
+
 void handleInterrupt21(int ax, int bx, int cx, int dx){
     if(ax == 0){
        printString(bx);
@@ -173,6 +225,8 @@ void handleInterrupt21(int ax, int bx, int cx, int dx){
             executeProgram(bx);
     }else if(ax == 5){
         terminateProgram();
+    }else if(ax == 6){
+        writesector(bx, cx);
     }else{
         printString("Error , wrong input choose a number between 0 and 5 ");
   }
