@@ -8,13 +8,15 @@ void read_string(char* array);
 void readsector(char* array , int sector);
 void handleInterrupt21(int ax , int bx , int cx , int dx);
 void readFile(char* filename, char* buff, int* secsread);
-
+void deletefileO(char* filename);
+void printdir(char* array);
 main()
 {
     char line[80];
     char buffer[13312];
     int sectorsRead;
     makeInterrupt21();
+     interrupt(0x21, 8, "this is a test message", "testmg",3);
      interrupt(0x21,5,0,0,0);
     while(1){}
 }
@@ -179,36 +181,173 @@ void writesector(char* array, int sector){
 
 void printdir(char* array){
 char directory[512];
+char name[30];
+char sectors[30];
 int section = 0;
 int i = 0;
 int j = 0;
+int reset = 0;
 int counter = 0;
+int inc= 0;
 readsector(directory, 2);
     for(section = 0; section <16 ; section++){
+                for(reset = 0; reset < 30; reset++){
+                    name[reset] = 0;
+                    sectors[reset] = 0;
+                }
            if(directory[section*32+0] == '\0'){
                 continue;
             }
         for(i = 0;  i < 6 ; i++){
             if(directory[section*32+i] != '\0'){
-            printchar(directory[section*32+i]);
+                   name[i] = directory[section*32+i];
             }else{
                 break;
             }
         }
-            printString("\r\n");
         for(j = 6; j < 31 ; j++){
             if(directory[section*32+j] != '\0'){
                 counter = counter +1;
-               printchar(directory[section*32+j]);
+                sectors[inc] = directory[section*32+j];
+                inc = inc + 1;
             }else{
                    break;
             }
         }
-            printString(" This file takes ");
-            printchar(counter + '0');
-            printString("sectors of space"):
-            printString("\r\n");
+            inc = 0;
+            for (i = 0; i < 1 ; i++){
+                printString(name);
+
+                for(j = 0; sectors[j] != 0; j++){
+                        printchar(sectors[j] +'0');
+                        printchar(' ');
+
+                 }
+
+                 printString("\r\n");
+
+
+            }
      }
+}
+
+void deletefile( char* filename){
+    char dir[512];
+    char map[512];
+    char sectors[30];
+    int sectorbyte= 0;
+    int namebyte = 0;
+    int found= 0 ;
+    int section = 0;
+    int read = 0;
+    int i = 0 ;
+    int j = 0;
+              // trying to fill sectors with zero's not getting expected output out of this function. so eliminating small things first.
+    int count = 0;
+    readsector(dir, 2);
+    readsector(map, 1);
+        for(  j = 0; j < 30 ; j++){
+            sectors[j] = 0;
+        }
+        for(section = 0; section < 16 ; section++){
+                count = 0;
+                for(namebyte = 0  ; namebyte < 6 ; namebyte++){
+                    if(dir[section*32+namebyte] == filename[namebyte]){
+                            count = count +1;
+                    }
+                    if(count >=5 && dir[section*32+0] == filename[0] && dir[section*32+5] == filename[5]){
+                        dir[section*32+0] = 0;
+                        found = 1;
+                    }
+               }
+                if (found == 1){
+                for (sectorbyte = 6 ; sectorbyte < 32 ;  sectorbyte++){
+                       if(dir[section*32+sectorbyte] !=  0){
+                        sectors[read] = dir[section*32+sectorbyte];
+                        read= read + 1;
+                    } else{
+
+                        break;
+                      }
+                }
+               }
+          }
+            for (i = 0 ; i < 30 && sectors[i] != 0 ; i++){
+                map[sectors[i]] = 0;
+            }
+
+writesector(dir , 2);
+writesector(map, 1);
+}
+
+void writefile(char* buffer, char* filename, int sectornum){
+        char  map[512];
+        char  dir[512];
+        char  sectors[30];
+        int   section = 0;
+        int   namebyte = 0;
+        int   sectorbyte = 0;
+        int   lookup = 0;
+        int   apply= 0 ;
+        int   inc = 0;
+        int   write = 0;
+        int   count = 0;
+        int   inc2= 0;
+        int   bu= 0;
+        int   j= 0;
+        readsector(dir ,2);
+        readsector(map,1);
+            for(j = 0; j < 30 ; j++){
+                    sectors[j] = 0;
+             }
+        for(section = 0 ; section <16 ; section++){
+            if(dir[section*32+0] == 0){
+                for(namebyte = 0 ; namebyte < 6; namebyte++){
+                        if(filename[namebyte] > 0 ){
+                          dir[section*32+namebyte] = filename[namebyte];
+                       }else{
+                              dir[section*32+namebyte] =  0;
+                        }
+                 }
+                break;
+            }
+        }
+
+                for(lookup = 4; lookup < 512; lookup++){
+                        if(map[lookup] == 0 && apply != sectornum){
+                                map[lookup] = 0xFF;
+                                apply = apply+1;
+                                sectors[inc] = lookup;
+                                inc = inc+1;
+                         }
+                 }
+
+             for( ; section < 16 ; section++){
+                        count = 0;
+                for(namebyte = 0 ; namebyte < 6; namebyte++){
+                        if(dir[section*32+namebyte] == filename[namebyte] ){
+                            count = count +1 ;
+                       }
+
+                 }
+
+                if(count >=5 && dir[section*32+0] == filename[0] &&dir[section*32+5] == filename[5]){
+                           for (sectorbyte = 6 ; inc2 < inc ; sectorbyte++){
+                                    dir[section*32+sectorbyte] = sectors[inc2];
+                                        inc2 = inc2+1;
+                             }
+                        for( ; sectorbyte < 32; sectorbyte++){
+                                dir[section*32+sectorbyte] = 0;
+                        }
+                  }
+           }
+            for( inc2 = 0; inc2 < inc; inc2++){
+                   writesector(buffer+bu, sectors[inc2]);
+                    bu= bu+512;
+               }
+writesector(dir,2);
+writesector(map,1);
+
 }
 
 
@@ -227,7 +366,15 @@ void handleInterrupt21(int ax, int bx, int cx, int dx){
         terminateProgram();
     }else if(ax == 6){
         writesector(bx, cx);
+    }else if(ax == 7){
+        deletefile(bx);
+    }else if(ax == 8){
+        writefile(bx, cx, dx);
+    }else if(ax == 9){
+            printdir(cx);
     }else{
-        printString("Error , wrong input choose a number between 0 and 5 ");
+        printString("Error , wrong input choose a number between 0 and 9 ");
   }
 }
+
+
