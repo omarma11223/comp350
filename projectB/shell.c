@@ -1,4 +1,5 @@
-\
+// Omar Mahmoud 
+// Nick Fulciniti, Trinity Swai
 int same(char* command, char*line, int n);
 void addnametofree(char* dir, char* filename);
 void getsectors (char* dir, char* filename, char* positions, int* count);
@@ -146,7 +147,7 @@ int math = 0;
 
 }
 
-int  same(char* command,char* line, int n){
+int  same(char* command,char* line, int n){         // check if command and  input from user are the same.
 
       int i ;
       for (i= 0 ; i < n; i++){
@@ -160,7 +161,7 @@ int  same(char* command,char* line, int n){
 
 
 
-void addnametofree(char* dir, char* filename){
+void addnametofree(char* dir, char* filename){              // add name to a free  entry in dir just made it into a function
     int entry = 0;
     char*  ent = dir + entry*32;
     int j = 0;
@@ -185,10 +186,16 @@ int entry = 0;
 char* ent = dir + entry*32;
 int i = 0;
 int index = 0;
+int found = 0;
+int j;
 
             for(entry= 0 ;entry < 16 ; entry++){
-                    ent = dir +entry *32;
-                    if(ent[0]  == filename[0] && ent[5] == filename[5]  ){
+                    ent = dir +entry *32;                       // go through entries like with any dir
+                    for(j = 0 ; j < 6 ; j++ ){
+                            ent[j] == filename[j];
+                            found = found + 1;
+                    }
+                    if (found = 6){                                   // looped through to find the exact name variable found marks the file being found
                         for(i = 6 ; i < 32 && ent[i] != 0; i++){
                                 positions[index] = ent[i];
                                 index++;
@@ -196,6 +203,7 @@ int index = 0;
                             }
 
                         }
+                        found = 0;           // reset found in case so we don't get a mash up between 2 files.
 
                 }
 }

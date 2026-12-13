@@ -1,7 +1,7 @@
 // Omar Mahmoud
 // kernel hello
 /* Omar Mahmoud */
-
+// nick fulciniti and trinity swai
 void printchar(char letter);
 void printString(char* word);
 void read_string(char* array);
@@ -9,15 +9,14 @@ void readsector(char* array , int sector);
 void handleInterrupt21(int ax , int bx , int cx , int dx);
 void readFile(char* filename, char* buff, int* secsread);
 void deletefileO(char* filename);
-void printdir(char* array);
+//void printdir(char* array);
 main()
 {
     char line[80];
     char buffer[13312];
     int sectorsRead;
     makeInterrupt21();
-     interrupt(0x21, 8, "this is a test message", "testmg",3);
-     interrupt(0x21,5,0,0,0);
+    interrupt(0x21,5,0,0,0);
     while(1){}
 }
 
@@ -25,17 +24,17 @@ main()
 
 
 void printchar(char letter){
-interrupt(0x10, 0xe * 256+ letter , 0,0,0);
+interrupt(0x10, 0xe * 256+ letter , 0,0,0);    // print a char
 }
 
 void printString(char* word){
 int i=0;
 int ax;
-while(word[i] != '\0')
+while(word[i] != '\0')              // loop through each character in  word
    {
 
 ax =  0xe * 256 + word[i];
-interrupt(0x10, ax, 0, 0,0);
+interrupt(0x10, ax, 0, 0,0);            // print each character incrementally
 i++;
     }
 }
@@ -82,7 +81,7 @@ void readsector(char* array, int sector){
     int cx =ch*256+cl;
     int dx =dh*256+dl;
 
-    interrupt(0x13,ax , bx, cx , dx);
+    interrupt(0x13,ax , bx, cx , dx);   // read sector interrupt
 
 }
 
@@ -90,8 +89,8 @@ void executeProgram(char* name){
 char buffe[13312];
 int i = 0;
 int sectors;
-readFile(name, buffe, &sectors);
-for (i = 0; i < sectors *512 ;i++){
+readFile(name, buffe, &sectors);            // read file and put it in buffer
+for (i = 0; i < sectors *512 ;i++){         // use putInMemory to  put  sectors in memory
     putInMemory(0x2000, i ,buffe[i]);
      }
     launchProgram(0x2000);
@@ -101,12 +100,11 @@ for (i = 0; i < sectors *512 ;i++){
 void readFile(char* filename, char* buff, int* secsread)
 {
 int i = 0;
-int count = 0;
 char dir[512];
 int entry = 0;
 int j = 0;
 int k = 0;
-int place =0;
+int place = 0;
 int offset = 0;
 int found = 0;
 *secsread = 0;
@@ -115,29 +113,29 @@ while(filename[i] != '\0'){
     buff[i] = filename[i];
     i++;
     }
-for (entry = 0; entry < 16; entry++){
-    for(j = 0  ;  j < 6 ; j++){
-      if (filename[j] == dir[entry*32+j]){
-        count = count + 1;
+for (entry = 0; entry < 16; entry++){               // loop through every entry
+    for(j = 0  ;  j < 6 ; j++){                         // loop through name bits
+      if (filename[j] == dir[entry*32+j]){          // check if filename is identical the char in name bit and increase count if found an indentical char
+        if (filename[j] == 0){
+                found =1 ;
+                break;
+        }
       }
     }
 
-     if (count == 6){
-        found  =1;
-        place = entry;
+      if(found == 1){
+            place = entry;                  // save entry position  in variable place.
        for (k = 6; k < 32 ; k++){
-            if(dir[place*32+k] == 0){
-                    break;
+            if(dir[place*32+k] == 0){              // if there are no sectors which is probably never going to happen we break out of the loop. just safety.
+                    break;                              // so that when we have loop through all the sectors we break out of the loop. base condition ish.
             }
-            readsector(buff + offset ,dir[place*32+k]);
+            readsector(buff + offset ,dir[place*32+k]);             // read sectors as we  loop through them.
             offset = offset + 512;
             (*secsread)++;
 
       }
         break;
     }
-
-        count = 0 ;
   }
      if(found == 0 ){
         printString("no file found\r\n ");
@@ -179,7 +177,7 @@ void writesector(char* array, int sector){
 
 }
 
-void printdir(char* array){
+/* void printdir(char* array){              still attempted to write print dir in kernel but  then gave up and wrote it in shell like i was supposed to
 char directory[512];
 char name[30];
 char sectors[30];
@@ -230,7 +228,7 @@ readsector(directory, 2);
             }
      }
 }
-
+*/
 void deletefile( char* filename){
     char dir[512];
     char map[512];
@@ -242,7 +240,7 @@ void deletefile( char* filename){
     int read = 0;
     int i = 0 ;
     int j = 0;
-              // trying to fill sectors with zero's not getting expected output out of this function. so eliminating small things first.
+                                 // trying to fill sectors with zero's not getting expected output out of this function. so eliminating small things first.
     int count = 0;
     readsector(dir, 2);
     readsector(map, 1);
@@ -370,8 +368,6 @@ void handleInterrupt21(int ax, int bx, int cx, int dx){
         deletefile(bx);
     }else if(ax == 8){
         writefile(bx, cx, dx);
-    }else if(ax == 9){
-            printdir(cx);
     }else{
         printString("Error , wrong input choose a number between 0 and 9 ");
   }
